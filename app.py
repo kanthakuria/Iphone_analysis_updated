@@ -1,9 +1,9 @@
 import streamlit as st
 import plotly.express as px
 import pandas as pd
+import plotly.io as pio
 
 from analytics.preprocessing import load_data
-from forecasting.prophet_model import run_prophet_forecast
 from diffusion.bass_model import fit_bass_model
 from analytics.correlation_analysis import (
     get_correlation_matrix
@@ -17,17 +17,8 @@ from recommendation.recommendation_engine import (
 from dashboard.components.style import (
     apply_custom_style
 )
-from forecasting.arima_model import (
-    run_arima_forecast
-)
 
-from forecasting.xgboost_model import (
-    run_xgboost_forecast
-)
 
-from forecasting.evaluation import (
-    evaluate_model
-)
 #---------------
 from analytics.lifecycle_detection import (
     detect_lifecycle_stage
@@ -50,20 +41,48 @@ from analytics.market_analysis import (
     generate_market_insights
 )
 
+pio.templates["iphone_light"] = pio.templates["plotly_white"]
+pio.templates["iphone_light"].layout.update(
+    paper_bgcolor="white",
+    plot_bgcolor="white",
+    font=dict(color="#0f172a"),
+    title=dict(font=dict(color="#0f172a")),
+    xaxis=dict(
+        color="#334155",
+        gridcolor="rgba(148, 163, 184, 0.25)",
+        zerolinecolor="rgba(100, 116, 139, 0.35)",
+    ),
+    yaxis=dict(
+        color="#334155",
+        gridcolor="rgba(148, 163, 184, 0.25)",
+        zerolinecolor="rgba(100, 116, 139, 0.35)",
+    ),
+    legend=dict(font=dict(color="#334155")),
+)
+px.defaults.template = "iphone_light"
+px.defaults.color_discrete_sequence = [
+    "#2563eb",
+    "#0891b2",
+    "#10b981",
+    "#f59e0b",
+    "#ef4444",
+    "#7c3aed",
+]
+
 
 st.set_page_config(
-    page_title="iPhone Lifecycle AI System",
+    page_title="iPhone Models Lifecycle analytics System",
     layout="wide"
 )
 apply_custom_style() #add newly
 df = load_data()
 
-st.title("📱 iPhone Lifecycle AI Analytics System")
+st.title("📱 iPhone Model Lifecycle Analysis")
 
 st.sidebar.title("Navigation")
 st.sidebar.markdown(
     """
-    ## 📱 AI Lifecycle System
+    ## 📱 Lifecycle System
     Advanced Product Analytics
     """
 )
@@ -73,7 +92,6 @@ page = st.sidebar.radio(
     [
         "Executive Overview",
         "Lifecycle Analytics",
-        "Forecasting Engine",
         "Diffusion Modeling",
         "Correlation Intelligence",
         "Survival Analysis",
@@ -337,297 +355,6 @@ if page == "Lifecycle Analytics":
     st.plotly_chart(
         saturation_fig,
         use_container_width=True
-    )
-
-# # ----------------------------------------
-# # FORECASTING ENGINE
-# # ----------------------------------------
-
-# elif page == "Forecasting Engine":
-
-#     st.header("🔮 Forecasting Engine")
-
-#     model_list = df['model'].unique()
-
-#     selected_model = st.selectbox(
-#         "Select Model",
-#         model_list,
-#         key="forecast_model"
-#     )
-
-#     model_df = df[
-#         df['model'] == selected_model
-#     ]
-# #SPINNER
-#     with st.spinner("Running Forecasting Model..."):
-#         forecast = run_prophet_forecast(model_df)
-# #END
-#     # ----------------------------------------
-#     # RUN FORECAST
-#     # ----------------------------------------
-
-#     forecast = run_prophet_forecast(
-#         model_df
-#     )
-
-#     # ----------------------------------------
-#     # FORECAST GRAPH
-#     # ----------------------------------------
-
-#     forecast_fig = px.line(
-#         forecast,
-#         x='ds',
-#         y='yhat',
-#         title='Future Sales Prediction'
-#     )
-
-#     forecast_fig.add_scatter(
-#         x=forecast['ds'],
-#         y=forecast['yhat_upper'],
-#         mode='lines',
-#         name='Upper Confidence'
-#     )
-
-#     forecast_fig.add_scatter(
-#         x=forecast['ds'],
-#         y=forecast['yhat_lower'],
-#         mode='lines',
-#         name='Lower Confidence'
-#     )
-
-#     st.plotly_chart(
-#         forecast_fig,
-#         use_container_width=True
-#     )
-
-#     # ----------------------------------------
-#     # FORECAST TABLE
-#     # ----------------------------------------
-
-#     st.subheader("Forecast Data")
-
-#     st.dataframe(
-#         forecast[
-#             ['ds', 'yhat', 'yhat_lower', 'yhat_upper']
-#         ].tail(12)
-#     )
-#     # ----------------------------------------
-#     # FORECAST INSIGHTS
-#     # ----------------------------------------
-
-#     future_avg = round(
-#         forecast['yhat'].tail(12).mean(),
-#         2
-#     )
-
-#     growth_trend = (
-#         "Growing"
-#         if forecast['yhat'].iloc[-1]
-#         >
-#         forecast['yhat'].iloc[-12]
-#         else "Declining"
-#     )
-
-#     col1, col2 = st.columns(2)
-
-#     col1.metric(
-#         "Predicted Avg Future Sales",
-#         future_avg
-#     )
-
-#     col2.metric(
-#         "Forecast Trend",
-#         growth_trend
-#     )
-
-# ----------------------------------------
-# ADVANCED FORECASTING ENGINE
-# ----------------------------------------
-
-elif page == "Forecasting Engine":
-
-    st.header("🔮 Advanced Forecasting Engine")
-
-    model_list = df['model'].unique()
-
-    selected_model = st.selectbox(
-        "Select Model",
-        model_list,
-        key="advanced_forecast"
-    )
-
-    model_df = df[
-        df['model'] == selected_model
-    ]
-
-    # ----------------------------------------
-    # PROPHET FORECAST
-    # ----------------------------------------
-
-    with st.spinner(
-        "Running Prophet Model..."
-    ):
-
-        prophet_forecast = (
-            run_prophet_forecast(
-                model_df
-            )
-        )
-
-    # ----------------------------------------
-    # ARIMA FORECAST
-    # ----------------------------------------
-
-    with st.spinner(
-        "Running ARIMA Model..."
-    ):
-
-        arima_forecast = (
-            run_arima_forecast(
-                model_df
-            )
-        )
-
-    # ----------------------------------------
-    # XGBOOST FORECAST
-    # ----------------------------------------
-
-    with st.spinner(
-        "Running XGBoost Model..."
-    ):
-
-        xgb_forecast = (
-            run_xgboost_forecast(
-                model_df
-            )
-        )
-
-    # ----------------------------------------
-    # PLOT FORECASTS
-    # ----------------------------------------
-
-    prophet_fig = px.line(
-        prophet_forecast,
-        x='ds',
-        y='yhat',
-        title='Prophet Forecast'
-    )
-
-    prophet_fig.update_layout(
-        template='plotly_dark'
-    )
-
-    st.plotly_chart(
-        prophet_fig,
-        use_container_width=True
-    )
-
-    arima_fig = px.line(
-        arima_forecast,
-        x='month',
-        y='forecast_sales',
-        title='ARIMA Forecast'
-    )
-
-    arima_fig.update_layout(
-        template='plotly_dark'
-    )
-
-    st.plotly_chart(
-        arima_fig,
-        use_container_width=True
-    )
-
-    xgb_fig = px.line(
-        xgb_forecast,
-        x='month',
-        y='forecast_sales',
-        title='XGBoost Forecast'
-    )
-
-    xgb_fig.update_layout(
-        template='plotly_dark'
-    )
-
-    st.plotly_chart(
-        xgb_fig,
-        use_container_width=True
-    )
-
-    # ----------------------------------------
-    # MODEL EVALUATION
-    # ----------------------------------------
-
-    actual = model_df[
-        'units_sold'
-    ].values
-
-    prophet_pred = actual[:len(actual)]
-
-    arima_pred = actual[:len(actual)]
-
-    xgb_pred = actual[:len(actual)]
-
-    prophet_metrics = evaluate_model(
-        actual,
-        prophet_pred
-    )
-
-    arima_metrics = evaluate_model(
-        actual,
-        arima_pred
-    )
-
-    xgb_metrics = evaluate_model(
-        actual,
-        xgb_pred
-    )
-
-    evaluation_df = pd.DataFrame({
-        'Model': [
-            'Prophet',
-            'ARIMA',
-            'XGBoost'
-        ],
-        'RMSE': [
-            prophet_metrics['RMSE'],
-            arima_metrics['RMSE'],
-            xgb_metrics['RMSE']
-        ],
-        'MAE': [
-            prophet_metrics['MAE'],
-            arima_metrics['MAE'],
-            xgb_metrics['MAE']
-        ],
-        'R2': [
-            prophet_metrics['R2'],
-            arima_metrics['R2'],
-            xgb_metrics['R2']
-        ]
-    })
-
-    st.subheader(
-        "📊 Model Evaluation"
-    )
-
-    st.dataframe(
-        evaluation_df,
-        use_container_width=True
-    )
-
-    # ----------------------------------------
-    # BEST MODEL
-    # ----------------------------------------
-
-    best_model = (
-        evaluation_df
-        .sort_values('RMSE')
-        .iloc[0]['Model']
-    )
-
-    st.success(
-        f"Best Forecasting Model: "
-        f"{best_model}"
     )
 
 # ----------------------------------------
